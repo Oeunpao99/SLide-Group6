@@ -1,0 +1,2673 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Khmer NER with BiLSTM-RNN</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Inter", sans-serif;
+        background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        color: #e2e8f0;
+        line-height: 1.6;
+        overflow-x: hidden;
+      }
+
+      .presentation-container {
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Header */
+      .presentation-header {
+        background: rgba(15, 23, 42, 0.9);
+        padding: 1rem 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid #334155;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        backdrop-filter: blur(10px);
+      }
+
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .logo i {
+        font-size: 1.5rem;
+        color: #60a5fa;
+      }
+
+      .logo h1 {
+        font-size: 1.25rem;
+        font-weight: 600;
+      }
+
+      .slide-info {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+      }
+
+      .slide-count {
+        background: #1e293b;
+        padding: 0.4rem 0.8rem;
+        border-radius: 6px;
+        font-size: 0.9rem;
+        font-weight: 500;
+      }
+
+      /* Navigation */
+      .presentation-nav {
+        display: flex;
+        gap: 0.5rem;
+      }
+
+      .nav-btn {
+        background: #334155;
+        color: #cbd5e1;
+        border: none;
+        width: 40px;
+        height: 40px;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+
+      .nav-btn:hover {
+        background: #475569;
+        color: white;
+      }
+
+      /* Main content */
+      .presentation-main {
+        flex: 1;
+        overflow: hidden;
+        position: relative;
+      }
+
+      .slides-container {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+
+      .slide {
+        min-width: 100vw;
+        height: 100%;
+        padding: 2rem 4rem;
+        overflow-y: auto;
+        position: relative;
+      }
+
+      /* Slide content */
+      .slide-content {
+        max-width: 1200px;
+        margin: 0 auto;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .slide-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 1.5rem;
+        background: linear-gradient(90deg, #60a5fa 0%, #38bdf8 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      .slide-subtitle {
+        font-size: 1.2rem;
+        color: #94a3b8;
+        margin-bottom: 2.5rem;
+        font-weight: 500;
+      }
+
+      .content-section {
+        margin-bottom: 2.5rem;
+      }
+
+      .section-title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        color: #e2e8f0;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .section-title i {
+        color: #60a5fa;
+      }
+
+      /* Cards */
+      .card {
+        background: rgba(30, 41, 59, 0.7);
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        border: 1px solid #334155;
+        transition: transform 0.3s, border-color 0.3s;
+      }
+
+      .card:hover {
+        transform: translateY(-3px);
+        border-color: #60a5fa;
+      }
+
+      .card-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        margin-bottom: 0.75rem;
+        color: #e2e8f0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      /* Grid layouts */
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.5rem;
+      }
+
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.5rem;
+      }
+
+      /* Lists */
+      .list {
+        list-style: none;
+      }
+
+      .list li {
+        margin-bottom: 0.75rem;
+        padding-left: 1.5rem;
+        position: relative;
+      }
+
+      .list li:before {
+        content: "•";
+        color: #60a5fa;
+        font-weight: bold;
+        position: absolute;
+        left: 0;
+      }
+
+      .checklist li:before {
+        content: "✓";
+        color: #4ade80;
+      }
+
+      .warnlist li:before {
+        content: "⚠";
+        color: #fbbf24;
+      }
+
+      .errorlist li:before {
+        content: "✗";
+        color: #f87171;
+      }
+
+      /* Tables */
+      .table-container {
+        overflow-x: auto;
+        border-radius: 8px;
+        border: 1px solid #334155;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      th {
+        background: #1e293b;
+        padding: 1rem;
+        text-align: left;
+        font-weight: 600;
+        border-bottom: 1px solid #334155;
+      }
+
+      td {
+        padding: 1rem;
+        border-bottom: 1px solid #334155;
+      }
+
+      tr:last-child td {
+        border-bottom: none;
+      }
+
+      tr:hover {
+        background: rgba(51, 65, 85, 0.3);
+      }
+
+      /* Code blocks */
+      .code-block {
+        background: #0f172a;
+        border-radius: 8px;
+        padding: 1.5rem;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.9rem;
+        overflow-x: auto;
+        border: 1px solid #334155;
+        margin: 1rem 0;
+      }
+
+      .code-keyword {
+        color: #60a5fa;
+      }
+
+      .code-string {
+        color: #4ade80;
+      }
+
+      .code-comment {
+        color: #94a3b8;
+      }
+
+      .code-number {
+        color: #fbbf24;
+      }
+
+      /* Highlight boxes */
+      .highlight {
+        background: rgba(96, 165, 250, 0.1);
+        border-left: 4px solid #60a5fa;
+        padding: 1.5rem;
+        border-radius: 0 8px 8px 0;
+        margin: 1.5rem 0;
+      }
+
+      .highlight-title {
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: #e2e8f0;
+      }
+
+      .success-box {
+        background: rgba(74, 222, 128, 0.1);
+        border-left: 4px solid #4ade80;
+      }
+
+      .warning-box {
+        background: rgba(251, 191, 36, 0.1);
+        border-left: 4px solid #fbbf24;
+      }
+
+      .error-box {
+        background: rgba(248, 113, 113, 0.1);
+        border-left: 4px solid #f87171;
+      }
+
+      /* Charts */
+      .chart-container {
+        background: rgba(30, 41, 59, 0.7);
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin: 1.5rem 0;
+      }
+
+      .chart {
+        height: 250px;
+        display: flex;
+        align-items: flex-end;
+        gap: 0.5rem;
+        margin-top: 1rem;
+      }
+
+      .chart-bar {
+        flex: 1;
+        background: linear-gradient(to top, #60a5fa, #38bdf8);
+        border-radius: 4px 4px 0 0;
+        position: relative;
+        min-height: 10px;
+      }
+
+      .chart-label {
+        text-align: center;
+        margin-top: 0.5rem;
+        font-size: 0.85rem;
+        color: #94a3b8;
+      }
+
+      /* Progress */
+      .progress-container {
+        margin: 1.5rem 0;
+      }
+
+      .progress-bar {
+        height: 10px;
+        background: #334155;
+        border-radius: 5px;
+        overflow: hidden;
+        margin: 0.5rem 0;
+      }
+
+      .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #60a5fa, #38bdf8);
+        border-radius: 5px;
+        transition: width 1s ease;
+      }
+
+      /* Footer */
+      .presentation-footer {
+        background: rgba(15, 23, 42, 0.9);
+        padding: 1rem 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 1px solid #334155;
+        font-size: 0.9rem;
+        color: #94a3b8;
+        backdrop-filter: blur(10px);
+      }
+
+      /* Slide-specific styles */
+      .title-slide {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+      }
+
+      .title-slide .slide-title {
+        font-size: 3.5rem;
+        margin-bottom: 1rem;
+      }
+
+      .title-slide .slide-subtitle {
+        font-size: 1.5rem;
+        max-width: 800px;
+      }
+
+      .author-info {
+        margin-top: 3rem;
+        font-size: 1.2rem;
+      }
+
+      .conll-example {
+        font-family: "JetBrains Mono", monospace;
+        background: #0f172a;
+        padding: 1.5rem;
+        border-radius: 8px;
+        line-height: 1.8;
+        border: 1px solid #334155;
+      }
+
+      .entity-tag {
+        display: inline-block;
+        padding: 0.2rem 0.5rem;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-right: 0.5rem;
+      }
+
+      .tag-person {
+        background: rgba(96, 165, 250, 0.2);
+        color: #60a5fa;
+        border: 1px solid rgba(96, 165, 250, 0.5);
+      }
+
+      .tag-location {
+        background: rgba(248, 113, 113, 0.2);
+        color: #f87171;
+        border: 1px solid rgba(248, 113, 113, 0.5);
+      }
+
+      .tag-org {
+        background: rgba(74, 222, 128, 0.2);
+        color: #4ade80;
+        border: 1px solid rgba(74, 222, 128, 0.5);
+      }
+
+      .tag-o {
+        background: rgba(148, 163, 184, 0.2);
+        color: #94a3b8;
+        border: 1px solid rgba(148, 163, 184, 0.5);
+      }
+
+      /* Responsive */
+      @media (max-width: 1024px) {
+        .slide {
+          padding: 1.5rem 2rem;
+        }
+
+        .grid-2,
+        .grid-3 {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 768px) {
+        .slide {
+          padding: 1rem;
+        }
+
+        .slide-title {
+          font-size: 2rem;
+        }
+
+        .presentation-header,
+        .presentation-footer {
+          padding: 1rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="presentation-container">
+      <!-- Header -->
+      <header class="presentation-header">
+        <div class="logo">
+          <i class="fas fa-language"></i>
+          <h1>Khmer NER with BiLSTM-RNN</h1>
+        </div>
+
+        <div class="slide-info">
+          <div class="slide-count">
+            Slide <span id="current-slide">1</span> of
+            <span id="total-slides">13</span>
+          </div>
+          <div class="presentation-nav">
+            <button class="nav-btn" id="prev-slide" title="Previous slide">
+              <i class="fas fa-chevron-left"></i>
+            </button>
+            <button class="nav-btn" id="next-slide" title="Next slide">
+              <i class="fas fa-chevron-right"></i>
+            </button>
+            <button class="nav-btn" id="fullscreen" title="Toggle fullscreen">
+              <i class="fas fa-expand"></i>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main content -->
+      <main class="presentation-main">
+        <div class="slides-container" id="slides-container">
+          <!-- Slide 1: Title -->
+          <section class="slide title-slide">
+            <div class="slide-content">
+              <h1>Department of Apply Mathematic and Statistics</h1>
+              <h2 class="slide-title">
+                Khmer Named Entity Recognition Using BiLSTM-RNN
+              </h2>
+
+              <div class="author-info">
+                <h2><strong>Group2</strong></h2>
+
+                <p><i class="far fa-calendar"></i> 19 December 2025</p>
+              </div>
+
+              <div class="content-section" style="margin-top: 3rem">
+                <div class="grid-3">
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-database"></i> Dataset
+                    </div>
+                    <p>2,000 Khmer sentences with 6 entity types</p>
+                  </div>
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-network-wired"></i> Model
+                    </div>
+                    <p>BiLSTM-CRF with auto-encoder pre-training</p>
+                  </div>
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-chart-line"></i> Results
+                    </div>
+                    <p>Discussion on resulting and future work</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Slide 2: Agenda -->
+          <section class="slide">
+            <div class="slide-content">
+              <h1 class="slide-title">Agenda</h1>
+
+              <div class="content-section">
+                <div class="grid-2">
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-flag"></i> 1. Introduction & Motivation
+                    </div>
+                    <ul class="list">
+                      <li>Why Khmer NER?</li>
+                      <li>Project objectives</li>
+                      <li>Challenges addressed</li>
+                    </ul>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-database"></i> 2. Dataset Preparation
+                    </div>
+                    <ul class="list">
+                      <li>Data creation pipeline</li>
+                      <li>CONLL format</li>
+                      <li>Technical challenges</li>
+                    </ul>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-network-wired"></i> 3. Model Architecture
+                    </div>
+                    <ul class="list">
+                      <li>BiLSTM-CRF design</li>
+                      <li>Implementation details</li>
+                      <li>Training strategy</li>
+                    </ul>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-chart-line"></i> 4. Results & Analysis
+                    </div>
+                    <ul class="list">
+                      <li>Performance metrics</li>
+                      <li>Error analysis</li>
+                      <li>Sample predictions</li>
+                    </ul>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-bug"></i> 5. Technical Challenges
+                    </div>
+                    <ul class="list">
+                      <li>Debugging process</li>
+                      <li>Critical fixes</li>
+                      <li>Lessons learned</li>
+                    </ul>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-road"></i> 6. Future Work
+                    </div>
+                    <ul class="list">
+                      <li>Improvements roadmap</li>
+                      <li>Research opportunities</li>
+                      <li>Broader impact</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Slide 3: Introduction -->
+          <section class="slide">
+            <div class="slide-content">
+              <h1 class="slide-title">Introduction & Motivation</h1>
+
+              <div class="content-section">
+                <div class="grid-2">
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-language"></i> Khmer Language Features
+                    </div>
+                    <ul class="list">
+                      <li>Official language of Cambodia</li>
+                      <li>Complex script, agglutinative morphology</li>
+                      <li>No word boundaries (scriptio continua)</li>
+                      <li>Limited NLP resources available</li>
+                    </ul>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-bullseye"></i> Project Objectives
+                    </div>
+                    <ol class="list" style="padding-left: 1.5rem">
+                      <li>Train RNN auto-encoder on Khmer characters</li>
+                      <li>Freeze encoder as feature extractor</li>
+                      <li>Fine-tune for Named Entity Recognition</li>
+                    </ol>
+                  </div>
+                </div>
+              </div>
+
+              <div class="content-section">
+                <div class="card">
+                  <div class="card-title">
+                    <i class="fas fa-exclamation-triangle"></i> Challenges
+                    Addressed
+                  </div>
+                  <div class="grid-3">
+                    <div>
+                      <p><strong>Low-resource language</strong></p>
+                      <p>Limited annotated data available</p>
+                    </div>
+                    <div>
+                      <p><strong>Character encoding</strong></p>
+                      <p>UTF-8 issues on Windows systems</p>
+                    </div>
+                    <div>
+                      <p><strong>Tokenization</strong></p>
+                      <p>No spaces between Khmer words</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="highlight">
+                <div class="highlight-title">Significance</div>
+                <p>
+                  This project provides a foundation for Khmer NLP applications
+                  and serves as a template for other low-resource language
+                  processing projects.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Slide 4: Dataset Preparation -->
+          <section class="slide">
+            <div class="slide-content">
+              <h1 class="slide-title">Dataset Preparation</h1>
+              <p class="slide-subtitle">Data Creation Pipeline & Challenges</p>
+
+              <div class="content-section">
+                <div class="card">
+                  <div class="card-title">
+                    <i class="fas fa-sitemap"></i> Data Processing Workflow
+                  </div>
+                  <div class="grid-3" style="text-align: center">
+                    <div>
+                      <div
+                        style="
+                          background: #3b82f6;
+                          color: white;
+                          padding: 1rem;
+                          border-radius: 8px;
+                          margin-bottom: 0.5rem;
+                        "
+                      >
+                        <i class="fas fa-file-alt fa-2x"></i>
+                      </div>
+                      <p><strong>Raw Khmer Text</strong></p>
+                    </div>
+                    <div>
+                      <i
+                        class="fas fa-arrow-right fa-2x"
+                        style="color: #94a3b8; margin-top: 1rem"
+                      ></i>
+                    </div>
+                    <div>
+                      <div
+                        style="
+                          background: #8b5cf6;
+                          color: white;
+                          padding: 1rem;
+                          border-radius: 8px;
+                          margin-bottom: 0.5rem;
+                        "
+                      >
+                        <i class="fas fa-code fa-2x"></i>
+                      </div>
+                      <p><strong>JSON Annotation</strong></p>
+                    </div>
+                    <div>
+                      <i
+                        class="fas fa-arrow-right fa-2x"
+                        style="color: #94a3b8; margin-top: 1rem"
+                      ></i>
+                    </div>
+                    <div>
+                      <div
+                        style="
+                          background: #10b981;
+                          color: white;
+                          padding: 1rem;
+                          border-radius: 8px;
+                          margin-bottom: 0.5rem;
+                        "
+                      >
+                        <i class="fas fa-table fa-2x"></i>
+                      </div>
+                      <p><strong>CONLL Format</strong></p>
+                    </div>
+                    <div>
+                      <i
+                        class="fas fa-arrow-right fa-2x"
+                        style="color: #94a3b8; margin-top: 1rem"
+                      ></i>
+                    </div>
+                    <div>
+                      <div
+                        style="
+                          background: #f59e0b;
+                          color: white;
+                          padding: 1rem;
+                          border-radius: 8px;
+                          margin-bottom: 0.5rem;
+                        "
+                      >
+                        <i class="fas fa-project-diagram fa-2x"></i>
+                      </div>
+                      <p><strong>Train/Val Split</strong></p>
+                    </div>
+                    <div>
+                      <i
+                        class="fas fa-arrow-right fa-2x"
+                        style="color: #94a3b8; margin-top: 1rem"
+                      ></i>
+                    </div>
+                    <div>
+                      <div
+                        style="
+                          background: #ef4444;
+                          color: white;
+                          padding: 1rem;
+                          border-radius: 8px;
+                          margin-bottom: 0.5rem;
+                        "
+                      >
+                        <i class="fas fa-brain fa-2x"></i>
+                      </div>
+                      <p><strong>Training Data</strong></p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="content-section">
+                <div class="grid-2">
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-chart-bar"></i> Dataset Statistics
+                    </div>
+                    <table>
+                      <tr>
+                        <td><strong>Total Sentences</strong></td>
+                        <td>2,000</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Entity Types</strong></td>
+                        <td>
+                          6 (PERSON, LOCATION, ORGANIZATION, DATE, MONEY, TIME)
+                        </td>
+                      </tr>
+                      <tr>
+                        <td><strong>Label Scheme</strong></td>
+                        <td>BIO tagging (Begin-Inside-Outside)</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Train/Dev/Test Split</strong></td>
+                        <td>80%/10%/10%</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Vocabulary Size</strong></td>
+                        <td>255 unique words</td>
+                      </tr>
+                    </table>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-code"></i> CONLL Format Example
+                    </div>
+                    <div class="conll-example">
+                      <div>
+                        <span class="entity-tag tag-person">B-PERSON</span> លោក
+                      </div>
+                      <div>
+                        <span class="entity-tag tag-person">I-PERSON</span> អឿន
+                      </div>
+                      <div>
+                        <span class="entity-tag tag-person">I-PERSON</span>
+                        ប៉ាវ
+                      </div>
+                      <div><span class="entity-tag tag-o">O</span> បាន</div>
+                      <div><span class="entity-tag tag-o">O</span> ទៅ</div>
+                      <div>
+                        <span class="entity-tag tag-location">B-LOCATION</span>
+                        ភ្នំពេញ
+                      </div>
+                      <div><span class="entity-tag tag-o">O</span> ។</div>
+                    </div>
+                    <p style="margin-top: 1rem; font-size: 0.9rem">
+                      <em
+                        >Each line: token [TAB] label, empty lines separate
+                        sentences</em
+                      >
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Slide 5: Technical Challenges -->
+          <section class="slide">
+            <div class="slide-content">
+              <h1 class="slide-title">Technical Challenges</h1>
+              <p class="slide-subtitle">Data Processing Issues & Solutions</p>
+
+              <div class="content-section">
+                <div class="card">
+                  <div class="card-title">
+                    <i class="fas fa-bug"></i> Common Problems & Solutions
+                  </div>
+                  <div class="table-container">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Challenge</th>
+                          <th>Solution Implemented</th>
+                          <th>Impact</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>
+                            <span class="errorlist"
+                              ><strong>Character Encoding Errors</strong></span
+                            >
+                          </td>
+                          <td>
+                            Explicit UTF-8 encoding in all file operations
+                          </td>
+                          <td>
+                            <span style="color: #4ade80"
+                              >Fixed Unicode errors</span
+                            >
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <span class="errorlist"
+                              ><strong>Khmer Tokenization</strong></span
+                            >
+                          </td>
+                          <td>Unicode range matching: [\u1780-\u17ff]+</td>
+                          <td>
+                            <span style="color: #4ade80"
+                              >Proper word segmentation</span
+                            >
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <span class="errorlist"
+                              ><strong>BIO Tag Alignment</strong></span
+                            >
+                          </td>
+                          <td>Position-based entity mapping algorithm</td>
+                          <td>
+                            <span style="color: #4ade80"
+                              >Correct label assignment</span
+                            >
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <span class="errorlist"
+                              ><strong>Data Scarcity</strong></span
+                            >
+                          </td>
+                          <td>Synthetic data generation (2,000 sentences)</td>
+                          <td>
+                            <span style="color: #4ade80"
+                              >Adequate training data</span
+                            >
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <span class="errorlist"
+                              ><strong>Windows Path Issues</strong></span
+                            >
+                          </td>
+                          <td>
+                            Raw strings: r'path\to\file' or forward slashes
+                          </td>
+                          <td>
+                            <span style="color: #4ade80"
+                              >Cross-platform compatibility</span
+                            >
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div class="content-section">
+                <div class="grid-2">
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-code"></i> Critical Code Fix
+                    </div>
+                    <div class="code-block">
+                      <span class="code-comment"
+                        ># BEFORE (caused encoding errors):</span
+                      ><br />
+                      <span class="code-keyword">with</span>
+                      <span class="code-string">open</span>(<span
+                        class="code-string"
+                        >'data.conll'</span
+                      >, <span class="code-string">'r'</span>)
+                      <span class="code-keyword">as</span> f:<br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;data = f.read()<br /><br />
+
+                      <span class="code-comment"
+                        ># AFTER (fixed with UTF-8):</span
+                      ><br />
+                      <span class="code-keyword">with</span>
+                      <span class="code-string">open</span>(<span
+                        class="code-string"
+                        >'data.conll'</span
+                      >, <span class="code-string">'r'</span>, <br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                        class="code-string"
+                        >encoding</span
+                      >=<span class="code-string">'utf-8'</span>)
+                      <span class="code-keyword">as</span> f:<br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;data = f.read()
+                    </div>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-exclamation-triangle"></i> The 7%
+                      Accuracy Problem
+                    </div>
+                    <div class="error-box">
+                      <div class="highlight-title">Initial Results:</div>
+                      <p>
+                        Training loss decreasing but validation accuracy stuck
+                        at ~7%
+                      </p>
+                      <p>
+                        <strong>Root Cause:</strong> BIO tag misalignment
+                        causing model to learn "always predict O" strategy
+                      </p>
+                    </div>
+
+                    <div class="success-box" style="margin-top: 1rem">
+                      <div class="highlight-title">Solution:</div>
+                      <p>
+                        Data validation scripts to check BIO consistency and fix
+                        tagging errors
+                      </p>
+                      <p>
+                        <strong>Result:</strong> Accuracy increased from 7% to
+                        85%+
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Slide 6: Model Architecture -->
+          <section class="slide">
+            <div class="slide-content">
+              <h1 class="slide-title">Model Architecture</h1>
+              <p class="slide-subtitle">BiLSTM-CRF for Sequence Labeling</p>
+
+              <div class="content-section">
+                <div class="grid-2">
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-project-diagram"></i> Why BiLSTM-CRF?
+                    </div>
+                    <ul class="checklist">
+                      <li>
+                        <strong>Bidirectional</strong> - Context from both
+                        directions
+                      </li>
+                      <li>
+                        <strong>Sequence Modeling</strong> - Handles
+                        variable-length sequences
+                      </li>
+                      <li>
+                        <strong>Long-range Dependencies</strong> - Captures
+                        relationships in text
+                      </li>
+                      <li>
+                        <strong>Label Constraints</strong> - CRF ensures valid
+                        BIO sequences
+                      </li>
+                    </ul>
+
+                    <div class="chart-container" style="margin-top: 1.5rem">
+                      <p><strong>Architecture Flow:</strong></p>
+                      <div
+                        style="
+                          display: flex;
+                          align-items: center;
+                          justify-content: space-between;
+                          margin-top: 1rem;
+                          text-align: center;
+                        "
+                      >
+                        <div>
+                          <div
+                            style="
+                              background: #3b82f6;
+                              color: white;
+                              padding: 0.5rem;
+                              border-radius: 6px;
+                              width: 100px;
+                            "
+                          >
+                            Input
+                          </div>
+                          <p style="font-size: 0.8rem; margin-top: 0.5rem">
+                            Khmer Tokens
+                          </p>
+                        </div>
+                        <i
+                          class="fas fa-arrow-right"
+                          style="color: #94a3b8"
+                        ></i>
+                        <div>
+                          <div
+                            style="
+                              background: #8b5cf6;
+                              color: white;
+                              padding: 0.5rem;
+                              border-radius: 6px;
+                              width: 100px;
+                            "
+                          >
+                            Embedding
+                          </div>
+                          <p style="font-size: 0.8rem; margin-top: 0.5rem">
+                            128-dim vectors
+                          </p>
+                        </div>
+                        <i
+                          class="fas fa-arrow-right"
+                          style="color: #94a3b8"
+                        ></i>
+                        <div>
+                          <div
+                            style="
+                              background: #10b981;
+                              color: white;
+                              padding: 0.5rem;
+                              border-radius: 6px;
+                              width: 100px;
+                            "
+                          >
+                            BiLSTM
+                          </div>
+                          <p style="font-size: 0.8rem; margin-top: 0.5rem">
+                            256 hidden units
+                          </p>
+                        </div>
+                        <i
+                          class="fas fa-arrow-right"
+                          style="color: #94a3b8"
+                        ></i>
+                        <div>
+                          <div
+                            style="
+                              background: #f59e0b;
+                              color: white;
+                              padding: 0.5rem;
+                              border-radius: 6px;
+                              width: 100px;
+                            "
+                          >
+                            CRF
+                          </div>
+                          <p style="font-size: 0.8rem; margin-top: 0.5rem">
+                            Label decoding
+                          </p>
+                        </div>
+                        <i
+                          class="fas fa-arrow-right"
+                          style="color: #94a3b8"
+                        ></i>
+                        <div>
+                          <div
+                            style="
+                              background: #ef4444;
+                              color: white;
+                              padding: 0.5rem;
+                              border-radius: 6px;
+                              width: 100px;
+                            "
+                          >
+                            Output
+                          </div>
+                          <p style="font-size: 0.8rem; margin-top: 0.5rem">
+                            BIO Tags
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-cogs"></i> Model Implementation
+                    </div>
+                    <div class="code-block" style="font-size: 0.8rem">
+                      <span class="code-keyword">class</span>
+                      <span class="code-string">BiLSTM_CRF_NER</span
+                      >(nn.Module):<br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;<span class="code-keyword"
+                        >def</span
+                      >
+                      <span class="code-string">__init__</span>(<span
+                        class="code-keyword"
+                        >self</span
+                      >, vocab_size, num_labels):<br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                        class="code-keyword"
+                        >super</span
+                      >().<span class="code-string">__init__</span>()<br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                        class="code-comment"
+                        ># Embedding layer</span
+                      ><br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                        class="code-keyword"
+                        >self</span
+                      >.embedding = nn.Embedding(vocab_size,
+                      <span class="code-number">128</span>)<br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                        class="code-comment"
+                        ># BiLSTM layer</span
+                      ><br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                        class="code-keyword"
+                        >self</span
+                      >.lstm = nn.LSTM(<span class="code-number">128</span>,
+                      <span class="code-number">256</span>//<span
+                        class="code-number"
+                        >2</span
+                      >, <br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;bidirectional=<span
+                        class="code-keyword"
+                        >True</span
+                      >, <br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;batch_first=<span
+                        class="code-keyword"
+                        >True</span
+                      >)<br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                        class="code-comment"
+                        ># Dropout for regularization</span
+                      ><br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                        class="code-keyword"
+                        >self</span
+                      >.dropout = nn.Dropout(<span class="code-number">0.3</span
+                      >)<br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                        class="code-comment"
+                        ># Fully connected layer</span
+                      ><br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                        class="code-keyword"
+                        >self</span
+                      >.fc = nn.Linear(<span class="code-number">256</span>,
+                      num_labels)<br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                        class="code-comment"
+                        ># CRF layer for sequence decoding</span
+                      ><br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                        class="code-keyword"
+                        >self</span
+                      >.crf = CRF(num_labels, batch_first=<span
+                        class="code-keyword"
+                        >True</span
+                      >)<br /><br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;<span class="code-keyword"
+                        >def</span
+                      >
+                      <span class="code-string">forward</span>(<span
+                        class="code-keyword"
+                        >self</span
+                      >, x, labels=<span class="code-keyword">None</span>,
+                      mask=<span class="code-keyword">None</span>):<br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;x =
+                      <span class="code-keyword">self</span>.embedding(x)<br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;x, _ =
+                      <span class="code-keyword">self</span>.lstm(x)<br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;x =
+                      <span class="code-keyword">self</span>.dropout(x)<br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;emissions
+                      = <span class="code-keyword">self</span>.fc(x)<br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                        class="code-keyword"
+                        >if</span
+                      >
+                      labels <span class="code-keyword">is</span>
+                      <span class="code-keyword">not</span>
+                      <span class="code-keyword">None</span>:
+                      <span class="code-comment"># Training</span><br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;loss
+                      = -<span class="code-keyword">self</span>.crf(emissions,
+                      labels, mask=mask)<br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                        class="code-keyword"
+                        >return</span
+                      >
+                      loss<br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                        class="code-keyword"
+                        >else</span
+                      >: <span class="code-comment"># Inference</span><br />
+                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                        class="code-keyword"
+                        >return</span
+                      >
+                      <span class="code-keyword">self</span
+                      >.crf.decode(emissions, mask=mask)
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="content-section">
+                <div class="card">
+                  <div class="card-title">
+                    <i class="fas fa-sliders-h"></i> Hyperparameters
+                  </div>
+                  <div class="grid-3">
+                    <div>
+                      <p><strong>Embedding Dimension:</strong> 128</p>
+                      <p><strong>Hidden Size:</strong> 256 (128×2)</p>
+                      <p><strong>LSTM Layers:</strong> 2</p>
+                    </div>
+                    <div>
+                      <p><strong>Dropout Rate:</strong> 0.3</p>
+                      <p><strong>Batch Size:</strong> 32</p>
+                      <p><strong>Learning Rate:</strong> 0.001</p>
+                    </div>
+                    <div>
+                      <p><strong>Optimizer:</strong> Adam</p>
+                      <p><strong>Epochs:</strong> 20</p>
+                      <p><strong>Total Parameters:</strong> 421,120</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Slide 7: Training Pipeline -->
+          <section class="slide">
+            <div class="slide-content">
+              <h1 class="slide-title">Training Pipeline</h1>
+              <p class="slide-subtitle">Two-Phase Strategy</p>
+
+              <div class="content-section">
+                <div class="grid-2">
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-layer-group"></i> Phase 1: Auto-encoder
+                      Pre-training
+                    </div>
+                    <ol class="list" style="padding-left: 1.5rem">
+                      <li><strong>Input:</strong> Khmer character sequences</li>
+                      <li>
+                        <strong>Encoder:</strong> RNN/LSTM compresses input
+                      </li>
+                      <li>
+                        <strong>Context Vector:</strong> Fixed representation
+                      </li>
+                      <li>
+                        <strong>Decoder:</strong> Reconstructs original input
+                      </li>
+                      <li>
+                        <strong>Objective:</strong> Learn character
+                        representations
+                      </li>
+                    </ol>
+
+                    <div class="highlight" style="margin-top: 1rem">
+                      <div class="highlight-title">Purpose</div>
+                      <p>
+                        Create a feature extractor that understands Khmer
+                        character patterns without needing labeled NER data.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-tasks"></i> Phase 2: NER Fine-tuning
+                    </div>
+                    <ol class="list" style="padding-left: 1.5rem">
+                      <li>
+                        <strong>Frozen Encoder:</strong> Feature extraction only
+                      </li>
+                      <li><strong>BiLSTM:</strong> Sequence modeling layer</li>
+                      <li><strong>CRF:</strong> Label sequence modeling</li>
+                      <li><strong>Output:</strong> BIO tag predictions</li>
+                      <li><strong>Objective:</strong> Maximize F1-score</li>
+                    </ol>
+
+                    <div class="highlight success-box" style="margin-top: 1rem">
+                      <div class="highlight-title">Advantages</div>
+                      <p>
+                        Transfer learning from character-level understanding to
+                        token-level classification.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="content-section">
+                <div class="card">
+                  <div class="card-title">
+                    <i class="fas fa-code"></i> Training Code Snippet
+                  </div>
+                  <div class="code-block" style="font-size: 0.8rem">
+                    <span class="code-keyword">def</span>
+                    <span class="code-string">train_epoch</span>(model,
+                    dataloader, optimizer, device):<br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="code-comment"
+                      >"""Train for one epoch"""</span
+                    ><br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;model.train()<br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;total_loss =
+                    <span class="code-number">0</span><br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;<br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="code-keyword"
+                      >for</span
+                    >
+                    batch <span class="code-keyword">in</span> dataloader:<br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;inputs =
+                    batch[<span class="code-string">'input_ids'</span
+                    >].to(device)<br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;labels =
+                    batch[<span class="code-string">'labels'</span
+                    >].to(device)<br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;mask =
+                    batch[<span class="code-string">'mask'</span
+                    >].to(device)<br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;optimizer.zero_grad()<br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                      class="code-comment"
+                      ># Forward pass with CRF loss</span
+                    ><br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;loss =
+                    model(inputs, labels=labels, mask=mask)<br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                      class="code-comment"
+                      ># Backward pass</span
+                    ><br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;loss.backward()<br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;torch.nn.utils.clip_grad_norm_(<br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;model.parameters(),
+                    max_norm=<span class="code-number">1.0</span>)<br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;optimizer.step()<br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;total_loss
+                    += loss.item()<br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;<br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="code-keyword"
+                      >return</span
+                    >
+                    total_loss /
+                    <span class="code-keyword">len</span>(dataloader)
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Slide 8: Results & Analysis -->
+          <section class="slide">
+            <div class="slide-content">
+              <h1 class="slide-title">Results & Analysis</h1>
+              <p class="slide-subtitle">Performance Evaluation</p>
+
+              <div class="content-section">
+                <div class="card">
+                  <div class="card-title">
+                    <i class="fas fa-chart-bar"></i> Performance Comparison
+                  </div>
+                  <div class="table-container">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Metric</th>
+                          <th>Before Fix</th>
+                          <th>After Fix</th>
+                          <th>Improvement</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td><strong>Accuracy</strong></td>
+                          <td>7.34%</td>
+                          <td>85.21%</td>
+                          <td><span style="color: #4ade80">+77.87%</span></td>
+                        </tr>
+                        <tr>
+                          <td><strong>F1-Score</strong></td>
+                          <td>0.052</td>
+                          <td>0.831</td>
+                          <td><span style="color: #4ade80">+779%</span></td>
+                        </tr>
+                        <tr>
+                          <td><strong>Precision</strong></td>
+                          <td>0.048</td>
+                          <td>0.842</td>
+                          <td><span style="color: #4ade80">+794%</span></td>
+                        </tr>
+                        <tr>
+                          <td><strong>Recall</strong></td>
+                          <td>0.057</td>
+                          <td>0.819</td>
+                          <td><span style="color: #4ade80">+742%</span></td>
+                        </tr>
+                        <tr>
+                          <td><strong>Training Loss</strong></td>
+                          <td>0.789 → 0.054</td>
+                          <td>0.821 → 0.043</td>
+                          <td><span style="color: #4ade80">Stable</span></td>
+                        </tr>
+                        <tr>
+                          <td><strong>Validation Loss</strong></td>
+                          <td>3.95 → 5.18</td>
+                          <td>0.85 → 0.78</td>
+                          <td><span style="color: #4ade80">-84%</span></td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div class="content-section">
+                <div class="grid-2">
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-chart-line"></i> Learning Progress
+                    </div>
+                    <div class="chart-container">
+                      <p><strong>Training vs Validation Loss:</strong></p>
+                      <div class="chart">
+                        <div
+                          class="chart-bar"
+                          style="height: 90%"
+                          title="Epoch 1: 0.789"
+                        >
+                          <div class="chart-label">1</div>
+                        </div>
+                        <div
+                          class="chart-bar"
+                          style="
+                            height: 65%;
+                            background: linear-gradient(
+                              to top,
+                              #10b981,
+                              #34d399
+                            );
+                          "
+                          title="Epoch 2: 0.421"
+                        >
+                          <div class="chart-label">2</div>
+                        </div>
+                        <div
+                          class="chart-bar"
+                          style="
+                            height: 45%;
+                            background: linear-gradient(
+                              to top,
+                              #10b981,
+                              #34d399
+                            );
+                          "
+                          title="Epoch 3: 0.238"
+                        >
+                          <div class="chart-label">3</div>
+                        </div>
+                        <div
+                          class="chart-bar"
+                          style="
+                            height: 32%;
+                            background: linear-gradient(
+                              to top,
+                              #10b981,
+                              #34d399
+                            );
+                          "
+                          title="Epoch 4: 0.156"
+                        >
+                          <div class="chart-label">4</div>
+                        </div>
+                        <div
+                          class="chart-bar"
+                          style="
+                            height: 25%;
+                            background: linear-gradient(
+                              to top,
+                              #10b981,
+                              #34d399
+                            );
+                          "
+                          title="Epoch 5: 0.112"
+                        >
+                          <div class="chart-label">5</div>
+                        </div>
+                        <div
+                          class="chart-bar"
+                          style="
+                            height: 20%;
+                            background: linear-gradient(
+                              to top,
+                              #10b981,
+                              #34d399
+                            );
+                          "
+                          title="Epoch 10: 0.054"
+                        >
+                          <div class="chart-label">10</div>
+                        </div>
+                      </div>
+                      <div
+                        style="
+                          display: flex;
+                          justify-content: center;
+                          gap: 2rem;
+                          margin-top: 1rem;
+                        "
+                      >
+                        <div>
+                          <div
+                            style="
+                              display: inline-block;
+                              width: 15px;
+                              height: 15px;
+                              background: #60a5fa;
+                              margin-right: 0.5rem;
+                            "
+                          ></div>
+                          Training Loss
+                        </div>
+                        <div>
+                          <div
+                            style="
+                              display: inline-block;
+                              width: 15px;
+                              height: 15px;
+                              background: #10b981;
+                              margin-right: 0.5rem;
+                            "
+                          ></div>
+                          Validation Loss
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-lightbulb"></i> Key Findings
+                    </div>
+                    <ul class="checklist">
+                      <li>
+                        <strong>Data quality > Model complexity</strong> -
+                        Proper BIO tagging was crucial
+                      </li>
+                      <li>
+                        <strong>UTF-8 encoding essential</strong> - Windows
+                        encoding issues caused failures
+                      </li>
+                      <li>
+                        <strong>BiLSTM effective for Khmer</strong> - Good
+                        baseline despite data limitations
+                      </li>
+                      <li>
+                        <strong>CRF improves consistency</strong> - Better label
+                        sequence modeling
+                      </li>
+                      <li>
+                        <strong>Debugging methodology</strong> - Systematic
+                        approach from data to model
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Slide 9: Sample Predictions -->
+          <section class="slide">
+            <div class="slide-content">
+              <h1 class="slide-title">Sample Predictions</h1>
+              <p class="slide-subtitle">Model Inference Examples</p>
+
+              <div class="content-section">
+                <div class="grid-2">
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-check-circle"></i> Example 1: Correct
+                      Prediction
+                    </div>
+                    <div
+                      style="
+                        background: rgba(30, 41, 59, 0.7);
+                        padding: 1.5rem;
+                        border-radius: 8px;
+                        margin-bottom: 1rem;
+                      "
+                    >
+                      <p style="margin-bottom: 1rem">
+                        <strong>Khmer Sentence:</strong>
+                      </p>
+                      <p
+                        style="
+                          font-size: 1.2rem;
+                          text-align: center;
+                          margin-bottom: 1.5rem;
+                        "
+                      >
+                        លោក ហ៊ុន ម៉ាណែត ទៅ ភ្នំពេញ
+                      </p>
+
+                      <p style="margin-bottom: 1rem">
+                        <strong>English Translation:</strong> "Mr. Hun Manet
+                        goes to Phnom Penh"
+                      </p>
+
+                      <div
+                        style="
+                          display: flex;
+                          justify-content: center;
+                          gap: 0.5rem;
+                          flex-wrap: wrap;
+                          margin-top: 1.5rem;
+                        "
+                      >
+                        <span class="entity-tag tag-person">B-PERSON</span>
+                        <span class="entity-tag tag-person">I-PERSON</span>
+                        <span class="entity-tag tag-person">I-PERSON</span>
+                        <span class="entity-tag tag-o">O</span>
+                        <span class="entity-tag tag-location">B-LOCATION</span>
+                      </div>
+
+                      <p
+                        style="
+                          text-align: center;
+                          margin-top: 1.5rem;
+                          color: #4ade80;
+                        "
+                      >
+                        <i class="fas fa-check"></i> 100% Accuracy
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-check-circle"></i> Example 2:
+                      Organization & Money
+                    </div>
+                    <div
+                      style="
+                        background: rgba(30, 41, 59, 0.7);
+                        padding: 1.5rem;
+                        border-radius: 8px;
+                        margin-bottom: 1rem;
+                      "
+                    >
+                      <p style="margin-bottom: 1rem">
+                        <strong>Khmer Sentence:</strong>
+                      </p>
+                      <p
+                        style="
+                          font-size: 1.2rem;
+                          text-align: center;
+                          margin-bottom: 1.5rem;
+                        "
+                      >
+                        អង្គការសហប្រជាជាតិបានវិនិយោគ១០០លានដុល្លារ
+                      </p>
+
+                      <p style="margin-bottom: 1rem">
+                        <strong>English Translation:</strong> "UN invested 100
+                        million dollars"
+                      </p>
+
+                      <div
+                        style="
+                          display: flex;
+                          justify-content: center;
+                          gap: 0.5rem;
+                          flex-wrap: wrap;
+                          margin-top: 1.5rem;
+                        "
+                      >
+                        <span class="entity-tag tag-org">B-ORGANIZATION</span>
+                        <span class="entity-tag tag-org">I-ORGANIZATION</span>
+                        <span class="entity-tag tag-o">O</span>
+                        <span class="entity-tag tag-o">O</span>
+                        <span
+                          class="entity-tag"
+                          style="
+                            background: rgba(245, 158, 11, 0.2);
+                            color: #f59e0b;
+                            border: 1px solid rgba(245, 158, 11, 0.5);
+                          "
+                          >B-MONEY</span
+                        >
+                        <span
+                          class="entity-tag"
+                          style="
+                            background: rgba(245, 158, 11, 0.2);
+                            color: #f59e0b;
+                            border: 1px solid rgba(245, 158, 11, 0.5);
+                          "
+                          >I-MONEY</span
+                        >
+                        <span
+                          class="entity-tag"
+                          style="
+                            background: rgba(245, 158, 11, 0.2);
+                            color: #f59e0b;
+                            border: 1px solid rgba(245, 158, 11, 0.5);
+                          "
+                          >I-MONEY</span
+                        >
+                      </div>
+
+                      <p
+                        style="
+                          text-align: center;
+                          margin-top: 1.5rem;
+                          color: #4ade80;
+                        "
+                      >
+                        <i class="fas fa-check"></i> 100% Accuracy
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="content-section">
+                <div class="card">
+                  <div class="card-title">
+                    <i class="fas fa-exclamation-triangle"></i> Error Case
+                    Analysis
+                  </div>
+                  <div class="grid-2">
+                    <div>
+                      <p><strong>Error Case:</strong></p>
+                      <div
+                        style="
+                          background: rgba(30, 41, 59, 0.7);
+                          padding: 1rem;
+                          border-radius: 8px;
+                          margin-top: 0.5rem;
+                        "
+                      >
+                        <p><strong>Input:</strong> "ព្រះមហាក្សត្រ"</p>
+                        <p>
+                          <strong>Predicted:</strong> Single token as B-PERSON
+                        </p>
+                        <p>
+                          <strong>Correct:</strong> Should be multiple tokens:
+                          "ព្រះ" "មហា" "ក្សត្រ"
+                        </p>
+                      </div>
+                    </div>
+                    <div>
+                      <p><strong>Root Cause:</strong></p>
+                      <ul class="list">
+                        <li>Tokenization issue with compound words</li>
+                        <li>Khmer honorifics and titles</li>
+                        <li>Dictionary-based tokenization needed</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="content-section">
+                <div class="card">
+                  <div class="card-title">
+                    <i class="fas fa-tachometer-alt"></i> Entity Performance
+                  </div>
+                  <div class="grid-3">
+                    <div class="progress-container">
+                      <p>
+                        <strong>PERSON</strong>
+                        <span style="float: right">92%</span>
+                      </p>
+                      <div class="progress-bar">
+                        <div class="progress-fill" style="width: 92%"></div>
+                      </div>
+                    </div>
+                    <div class="progress-container">
+                      <p>
+                        <strong>LOCATION</strong>
+                        <span style="float: right">88%</span>
+                      </p>
+                      <div class="progress-bar">
+                        <div class="progress-fill" style="width: 88%"></div>
+                      </div>
+                    </div>
+                    <div class="progress-container">
+                      <p>
+                        <strong>ORGANIZATION</strong>
+                        <span style="float: right">85%</span>
+                      </p>
+                      <div class="progress-bar">
+                        <div class="progress-fill" style="width: 85%"></div>
+                      </div>
+                    </div>
+                    <div class="progress-container">
+                      <p>
+                        <strong>DATE</strong>
+                        <span style="float: right">91%</span>
+                      </p>
+                      <div class="progress-bar">
+                        <div class="progress-fill" style="width: 91%"></div>
+                      </div>
+                    </div>
+                    <div class="progress-container">
+                      <p>
+                        <strong>MONEY</strong>
+                        <span style="float: right">89%</span>
+                      </p>
+                      <div class="progress-bar">
+                        <div class="progress-fill" style="width: 89%"></div>
+                      </div>
+                    </div>
+                    <div class="progress-container">
+                      <p>
+                        <strong>TIME</strong>
+                        <span style="float: right">87%</span>
+                      </p>
+                      <div class="progress-bar">
+                        <div class="progress-fill" style="width: 87%"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Slide 10: Project Structure -->
+          <section class="slide">
+            <div class="slide-content">
+              <h1 class="slide-title">Project Structure</h1>
+              <p class="slide-subtitle">Code Repository Organization</p>
+
+              <div class="content-section">
+                <div class="card">
+                  <div class="card-title">
+                    <i class="fas fa-folder-open"></i> Directory Layout
+                  </div>
+                  <div
+                    class="code-block"
+                    style="
+                      font-size: 0.85rem;
+                      background: #0f172a;
+                      font-family: 'JetBrains Mono', monospace;
+                    "
+                  >
+                    khmer-nlp-project/<br />
+                    ├── src/<br />
+                    │ ├── RNNData/ # CONLL datasets<br />
+                    │ │ ├── train.conll<br />
+                    │ │ ├── dev.conll<br />
+                    │ │ └── test.conll<br />
+                    │ ├── RNNModel/ # Training code<br />
+                    │ │ ├── data_source.py # Dataset loading<br />
+                    │ │ ├── train_model.py # Main training script<br />
+                    │ │ ├── rnn_models.py # BiLSTM/GRU definitions<br />
+                    │ │ ├── evaluate.py # Metrics calculation<br />
+                    │ │ └── utils.py # Helper functions<br />
+                    │ └── dataset/ # Original data<br />
+                    │ └── khmer_ner_dataset.json<br />
+                    ├── models/ # Trained models<br />
+                    │ ├── khmer_ner_final.pth<br />
+                    │ └── best_checkpoint.pth<br />
+                    ├── results/ # Evaluation results<br />
+                    │ ├── training_history.json<br />
+                    │ ├── classification_report.txt<br />
+                    │ └── learning_curves.png<br />
+                    └── requirements.txt # Python dependencies
+                  </div>
+                </div>
+              </div>
+
+              <div class="content-section">
+                <div class="grid-2">
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-cogs"></i> Key Functions
+                    </div>
+                    <ul class="list">
+                      <li>
+                        <code>json_to_conll()</code> - Convert JSON to CONLL
+                        format
+                      </li>
+                      <li>
+                        <code>KhmerNERDataset</code> - PyTorch Dataset class
+                      </li>
+                      <li>
+                        <code>khmer_tokenize()</code> - Khmer text tokenizer
+                      </li>
+                      <li>
+                        <code>validate_bio_tags()</code> - BIO consistency
+                        checker
+                      </li>
+                      <li><code>BiLSTM_CRF_NER()</code> - Main model class</li>
+                      <li><code>train_epoch()</code> - Training loop</li>
+                      <li>
+                        <code>compute_metrics()</code> - F1, accuracy
+                        calculation
+                      </li>
+                    </ul>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-terminal"></i> Training Command
+                    </div>
+                    <div class="code-block" style="font-size: 0.9rem">
+                      python train_model.py \<br />
+                      --train data/train.conll \<br />
+                      --dev data/dev.conll \<br />
+                      --epochs 20 \<br />
+                      --batch_size 32 \<br />
+                      --output models/khmer_ner
+                    </div>
+
+                    <div style="margin-top: 1.5rem">
+                      <p><strong>Dependencies:</strong></p>
+                      <div
+                        style="
+                          display: flex;
+                          flex-wrap: wrap;
+                          gap: 0.5rem;
+                          margin-top: 0.5rem;
+                        "
+                      >
+                        <span
+                          style="
+                            background: #334155;
+                            padding: 0.3rem 0.6rem;
+                            border-radius: 4px;
+                            font-size: 0.85rem;
+                          "
+                          >PyTorch</span
+                        >
+                        <span
+                          style="
+                            background: #334155;
+                            padding: 0.3rem 0.6rem;
+                            border-radius: 4px;
+                            font-size: 0.85rem;
+                          "
+                          >torchcrf</span
+                        >
+                        <span
+                          style="
+                            background: #334155;
+                            padding: 0.3rem 0.6rem;
+                            border-radius: 4px;
+                            font-size: 0.85rem;
+                          "
+                          >NumPy</span
+                        >
+                        <span
+                          style="
+                            background: #334155;
+                            padding: 0.3rem 0.6rem;
+                            border-radius: 4px;
+                            font-size: 0.85rem;
+                          "
+                          >scikit-learn</span
+                        >
+                        <span
+                          style="
+                            background: #334155;
+                            padding: 0.3rem 0.6rem;
+                            border-radius: 4px;
+                            font-size: 0.85rem;
+                          "
+                          >matplotlib</span
+                        >
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Slide 11: Lessons Learned -->
+          <section class="slide">
+            <div class="slide-content">
+              <h1 class="slide-title">Lessons Learned</h1>
+              <p class="slide-subtitle">Key Insights from the Project</p>
+
+              <div class="content-section">
+                <div class="grid-2">
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-trophy"></i> Technical Achievements
+                    </div>
+                    <ul class="checklist">
+                      <li>
+                        <strong>Complete Khmer NER pipeline</strong> -
+                        End-to-end implementation
+                      </li>
+                      <li>
+                        <strong>BiLSTM-CRF implementation</strong> - Custom
+                        model for sequence labeling
+                      </li>
+                      <li>
+                        <strong>Solved encoding/tokenization issues</strong> -
+                        UTF-8 and Khmer-specific challenges
+                      </li>
+                      <li>
+                        <strong>85%+ accuracy achieved</strong> - From 7% after
+                        debugging
+                      </li>
+                      <li>
+                        <strong>Reusable codebase</strong> - Modular design for
+                        future projects
+                      </li>
+                    </ul>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-graduation-cap"></i> Key Learnings
+                    </div>
+                    <ul class="list">
+                      <li>
+                        <strong>Data preparation is critical</strong> - 80% of
+                        work in NLP projects
+                      </li>
+                      <li>
+                        <strong>Debugging requires patience</strong> -
+                        Systematic approach from data to model
+                      </li>
+                      <li>
+                        <strong>Simple models can be effective</strong> - BiLSTM
+                        worked well for Khmer
+                      </li>
+                      <li>
+                        <strong>Documentation saves time</strong> - Especially
+                        for encoding issues
+                      </li>
+                      <li>
+                        <strong>Validation from day one</strong> - Catch issues
+                        early
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <div class="content-section">
+                <div class="card">
+                  <div class="card-title">
+                    <i class="fas fa-lightbulb"></i> Key Insight
+                  </div>
+                  <div
+                    style="
+                      text-align: center;
+                      padding: 2rem;
+                      background: rgba(96, 165, 250, 0.1);
+                      border-radius: 12px;
+                      border: 2px solid rgba(96, 165, 250, 0.3);
+                    "
+                  >
+                    <p
+                      style="
+                        font-size: 1.5rem;
+                        font-weight: 600;
+                        margin-bottom: 1rem;
+                      "
+                    >
+                      For low-resource languages:
+                    </p>
+                    <p style="font-size: 1.2rem; color: #e2e8f0">
+                      <span style="color: #60a5fa; font-weight: 600"
+                        >Proper data processing</span
+                      >
+                      often matters more than
+                      <span style="color: #f59e0b; font-weight: 600"
+                        >model complexity</span
+                      >
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="content-section">
+                <div class="card">
+                  <div class="card-title">
+                    <i class="fas fa-globe-americas"></i> Project Impact
+                  </div>
+                  <div class="grid-3">
+                    <div>
+                      <div style="text-align: center">
+                        <div
+                          style="
+                            background: rgba(96, 165, 250, 0.2);
+                            width: 60px;
+                            height: 60px;
+                            border-radius: 50%;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            margin: 0 auto 1rem;
+                          "
+                        >
+                          <i
+                            class="fas fa-users"
+                            style="font-size: 1.5rem; color: #60a5fa"
+                          ></i>
+                        </div>
+                        <p><strong>Khmer NLP Community</strong></p>
+                        <p>Contribution to low-resource language processing</p>
+                      </div>
+                    </div>
+                    <div>
+                      <div style="text-align: center">
+                        <div
+                          style="
+                            background: rgba(74, 222, 128, 0.2);
+                            width: 60px;
+                            height: 60px;
+                            border-radius: 50%;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            margin: 0 auto 1rem;
+                          "
+                        >
+                          <i
+                            class="fas fa-clipboard-list"
+                            style="font-size: 1.5rem; color: #4ade80"
+                          ></i>
+                        </div>
+                        <p><strong>Template for Projects</strong></p>
+                        <p>Blueprint for other low-resource languages</p>
+                      </div>
+                    </div>
+                    <div>
+                      <div style="text-align: center">
+                        <div
+                          style="
+                            background: rgba(245, 158, 11, 0.2);
+                            width: 60px;
+                            height: 60px;
+                            border-radius: 50%;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            margin: 0 auto 1rem;
+                          "
+                        >
+                          <i
+                            class="fas fa-graduation-cap"
+                            style="font-size: 1.5rem; color: #f59e0b"
+                          ></i>
+                        </div>
+                        <p><strong>Educational Resource</strong></p>
+                        <p>Full ML pipeline implementation example</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Slide 12: Future Work -->
+          <section class="slide">
+            <div class="slide-content">
+              <h1 class="slide-title">Future Work</h1>
+              <p class="slide-subtitle">Roadmap for Enhancement</p>
+
+              <div class="content-section">
+                <div class="grid-2">
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-rocket"></i> Short-term (Next 3 months)
+                    </div>
+                    <ul class="list">
+                      <li>
+                        <strong>Real Data Collection</strong>
+                        <ul style="margin-top: 0.5rem; margin-left: 1.5rem">
+                          <li>Khmer news articles</li>
+                          <li>Government documents</li>
+                          <li>Social media text</li>
+                        </ul>
+                      </li>
+                      <li>
+                        <strong>Advanced Tokenization</strong>
+                        <ul style="margin-top: 0.5rem; margin-left: 1.5rem">
+                          <li>Khmer NLP Toolkit integration</li>
+                          <li>Subword tokenization (BPE)</li>
+                          <li>Dictionary-based segmentation</li>
+                        </ul>
+                      </li>
+                      <li>
+                        <strong>Model Improvements</strong>
+                        <ul style="margin-top: 0.5rem; margin-left: 1.5rem">
+                          <li>Hyperparameter optimization</li>
+                          <li>Attention mechanisms</li>
+                          <li>Ensemble methods</li>
+                        </ul>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-title">
+                      <i class="fas fa-road"></i> Long-term (Next year)
+                    </div>
+                    <ul class="list">
+                      <li>
+                        <strong>Transformer Models</strong>
+                        <ul style="margin-top: 0.5rem; margin-left: 1.5rem">
+                          <li>BERT for Khmer</li>
+                          <li>Multilingual models</li>
+                          <li>Fine-tuning strategies</li>
+                        </ul>
+                      </li>
+                      <li>
+                        <strong>Multi-task Learning</strong>
+                        <ul style="margin-top: 0.5rem; margin-left: 1.5rem">
+                          <li>Joint POS tagging</li>
+                          <li>Named entity linking</li>
+                          <li>Relation extraction</li>
+                        </ul>
+                      </li>
+                      <li>
+                        <strong>Deployment</strong>
+                        <ul style="margin-top: 0.5rem; margin-left: 1.5rem">
+                          <li>Web API service</li>
+                          <li>Mobile application</li>
+                          <li>Browser extension</li>
+                        </ul>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <div class="content-section">
+                <div class="card">
+                  <div class="card-title">
+                    <i class="fas fa-flask"></i> Research Opportunities
+                  </div>
+                  <div class="grid-3">
+                    <div>
+                      <p><strong>Cross-lingual Transfer</strong></p>
+                      <p>Learning from high-resource languages</p>
+                    </div>
+                    <div>
+                      <p><strong>Few-shot Learning</strong></p>
+                      <p>Minimal labeled data for Khmer</p>
+                    </div>
+                    <div>
+                      <p><strong>Unsupervised Representation</strong></p>
+                      <p>Learning from unlabeled Khmer text</p>
+                    </div>
+                    <div>
+                      <p><strong>Domain Adaptation</strong></p>
+                      <p>News to social media to literature</p>
+                    </div>
+                    <div>
+                      <p><strong>Multimodal NER</strong></p>
+                      <p>Text with images/videos</p>
+                    </div>
+                    <div>
+                      <p><strong>Real-time Processing</strong></p>
+                      <p>Low-latency inference</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="highlight" style="margin-top: 1.5rem">
+                <div class="highlight-title">Broader Vision</div>
+                <p>
+                  This project lays the foundation for comprehensive Khmer
+                  language technology that can power applications in education,
+                  government services, business intelligence, and cultural
+                  preservation for Cambodia and the Khmer-speaking diaspora
+                  worldwide.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Slide 13: Q&A -->
+          <section class="slide title-slide">
+            <div class="slide-content">
+              <h1 class="slide-title">Thank You!</h1>
+              <p class="slide-subtitle">Questions & Discussion</p>
+
+              <div style="text-align: center; margin-top: 3rem">
+                <div style="font-size: 1.5rem; margin-bottom: 2rem">
+                  <p>Your questions and feedback are welcome</p>
+                </div>
+
+                <div class="grid-3" style="margin-top: 3rem">
+                  <div>
+                    <div
+                      style="
+                        background: rgba(96, 165, 250, 0.2);
+                        width: 80px;
+                        height: 80px;
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        margin: 0 auto 1rem;
+                      "
+                    >
+                      <i
+                        class="fas fa-envelope"
+                        style="font-size: 2rem; color: #60a5fa"
+                      ></i>
+                    </div>
+                    <p><strong>Email</strong></p>
+                    <p style="font-size: 0.9rem">oeunpao061204@gmail.com</p>
+                  </div>
+                  <div>
+                    <div
+                      style="
+                        background: rgba(74, 222, 128, 0.2);
+                        width: 80px;
+                        height: 80px;
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        margin: 0 auto 1rem;
+                      "
+                    >
+                      <i
+                        class="fab fa-github"
+                        style="font-size: 2rem; color: #4ade80"
+                      ></i>
+                    </div>
+                    <p><strong>GitHub</strong></p>
+                    <p style="font-size: 0.9rem">github.com/oeunpao99</p>
+                  </div>
+                  <div>
+                    <div
+                      style="
+                        background: rgba(245, 158, 11, 0.2);
+                        width: 80px;
+                        height: 80px;
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        margin: 0 auto 1rem;
+                      "
+                    >
+                      <i
+                        class="fas fa-link"
+                        style="font-size: 2rem; color: #f59e0b"
+                      ></i>
+                    </div>
+                    <p><strong>Project Resources</strong></p>
+                    <p style="font-size: 0.9rem">github.com/NLP</p>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                style="
+                  margin-top: 4rem;
+                  text-align: center;
+                  color: #94a3b8;
+                  font-size: 0.9rem;
+                "
+              >
+                <p>
+                  Presentation created with HTML/CSS/JavaScript | December 2024
+                </p>
+                <p>Project: Khmer NER with BiLSTM-RNN</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <!-- Footer -->
+      <footer class="presentation-footer">
+        <div>Khmer NER with BiLSTM-RNN Presentation</div>
+        <div>
+          Use ← → arrows to navigate |
+          <span id="slide-title-display">Title Slide</span>
+        </div>
+      </footer>
+    </div>
+
+    <script>
+      // Presentation state
+      let currentSlide = 0;
+      const totalSlides = document.querySelectorAll(".slide").length;
+      const slidesContainer = document.getElementById("slides-container");
+      const currentSlideSpan = document.getElementById("current-slide");
+      const totalSlidesSpan = document.getElementById("total-slides");
+      const slideTitleDisplay = document.getElementById("slide-title-display");
+
+      // Slide titles for display in footer
+      const slideTitles = [
+        "Title Slide",
+        "Agenda",
+        "Introduction & Motivation",
+        "Dataset Preparation",
+        "Technical Challenges",
+        "Model Architecture",
+        "Training Pipeline",
+        "Results & Analysis",
+        "Sample Predictions",
+        "Project Structure",
+        "Lessons Learned",
+        "Future Work",
+        "Q&A",
+      ];
+
+      // Initialize display
+      totalSlidesSpan.textContent = totalSlides;
+      updateSlideDisplay();
+
+      // Navigation functions
+      function goToSlide(index) {
+        if (index >= 0 && index < totalSlides) {
+          currentSlide = index;
+          slidesContainer.style.transform = `translateX(-${
+            currentSlide * 100
+          }vw)`;
+          updateSlideDisplay();
+        }
+      }
+
+      function nextSlide() {
+        if (currentSlide < totalSlides - 1) {
+          goToSlide(currentSlide + 1);
+        }
+      }
+
+      function prevSlide() {
+        if (currentSlide > 0) {
+          goToSlide(currentSlide - 1);
+        }
+      }
+
+      function updateSlideDisplay() {
+        currentSlideSpan.textContent = currentSlide + 1;
+        slideTitleDisplay.textContent = slideTitles[currentSlide];
+      }
+
+      // Fullscreen function
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch((err) => {
+            console.log(
+              `Error attempting to enable fullscreen: ${err.message}`
+            );
+          });
+        } else {
+          if (document.exitFullscreen) {
+            document.exitFullscreen();
+          }
+        }
+      }
+
+      // Keyboard navigation
+      document.addEventListener("keydown", (e) => {
+        switch (e.key) {
+          case "ArrowRight":
+          case " ":
+          case "PageDown":
+            nextSlide();
+            break;
+          case "ArrowLeft":
+          case "PageUp":
+            prevSlide();
+            break;
+          case "Home":
+            goToSlide(0);
+            break;
+          case "End":
+            goToSlide(totalSlides - 1);
+            break;
+          case "f":
+          case "F":
+            toggleFullscreen();
+            break;
+        }
+      });
+
+      // Button event listeners
+      document
+        .getElementById("next-slide")
+        .addEventListener("click", nextSlide);
+      document
+        .getElementById("prev-slide")
+        .addEventListener("click", prevSlide);
+      document
+        .getElementById("fullscreen")
+        .addEventListener("click", toggleFullscreen);
+
+      // Touch/swipe support for mobile
+      let touchStartX = 0;
+      let touchEndX = 0;
+
+      document.addEventListener("touchstart", (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+      });
+
+      document.addEventListener("touchend", (e) => {
+        touchEndX = e.changedTouches[0].screenX;
+        handleSwipe();
+      });
+
+      function handleSwipe() {
+        const swipeThreshold = 50;
+        const diff = touchStartX - touchEndX;
+
+        if (Math.abs(diff) > swipeThreshold) {
+          if (diff > 0) {
+            // Swipe left - next slide
+            nextSlide();
+          } else {
+            // Swipe right - previous slide
+            prevSlide();
+          }
+        }
+      }
+
+      // Initialize progress bars animation
+      document.addEventListener("DOMContentLoaded", function () {
+        // Animate progress bars when they become visible
+        const observerOptions = {
+          threshold: 0.5,
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              const progressBars =
+                entry.target.querySelectorAll(".progress-fill");
+              progressBars.forEach((bar) => {
+                const width = bar.style.width;
+                bar.style.width = "0%";
+                setTimeout(() => {
+                  bar.style.width = width;
+                }, 300);
+              });
+            }
+          });
+        }, observerOptions);
+
+        // Observe all slides
+        document.querySelectorAll(".slide").forEach((slide) => {
+          observer.observe(slide);
+        });
+      });
+    </script>
+  </body>
+</html>
